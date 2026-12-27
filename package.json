@@ -10,6 +10,7 @@
     "test": "tsc --noEmit",
     "db:pull": "prisma db pull",
     "db:generate": "prisma generate",
+    "db:seed": "tsx prisma/seed.ts",
     "db:validate": "prisma validate"
   },
   "repository": {

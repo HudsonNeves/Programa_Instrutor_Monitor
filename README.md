@@ -44,12 +44,12 @@ Com os [dados de demonstração](#dados-de-demonstracao), a API retorna o result
   "total": 3,
   "formsSim": 2,
   "formsNao": 1,
-  "comOficina": 0,
+  "comOficina": 1,
   "mediaFalta": 20,
   "altoRisco": 1,
   "medioRisco": 0,
   "baixoRisco": 1,
-  "comDiagnostica": 0
+  "comDiagnostica": 2
 }
 ```
 
@@ -91,33 +91,26 @@ npm run dev
 Abra [GET /api/health](http://localhost:3333/api/health). O campo `status` deve retornar `ok` após a execução de `SELECT 1`. A migração cria as tabelas vazias.
 
 <a id="dados-de-demonstracao"></a>
-<details>
-<summary><strong>Dados de demonstração</strong> · SQL para reproduzir o exemplo</summary>
 
-Execute o bloco uma vez no banco vazio após a migração. O exemplo inclui diferentes classificações de risco para testar os filtros.
+### Dados de demonstração
 
-```sql
-WITH unidade AS (
-  INSERT INTO "Unidade" (nome) VALUES ('Unidade Demo') RETURNING id
-), curso AS (
-  INSERT INTO "Curso" (nome) VALUES ('Informática') RETURNING id
-), turma AS (
-  INSERT INTO "Turma" (codigo, periodo, "unidadeId", "cursoId")
-  SELECT 'DEMO-01', 'Manha', unidade.id, curso.id FROM unidade CROSS JOIN curso
-  RETURNING id
-)
-INSERT INTO "Estudante" (nome, "veioPeloForms", "riscoFalta", "percentualFalta", "turmaId")
-SELECT e.nome, e.forms, e.risco, e.faltas, turma.id
-FROM turma CROSS JOIN (VALUES
-  ('Estudante A', true,  'Baixo Risco', 10),
-  ('Estudante B', true,  'Alto Risco',  30),
-  ('Estudante C', false, NULL,          NULL)
-) AS e(nome, forms, risco, faltas);
+O [seed](prisma/seed.ts) preenche as 11 tabelas em uma transação. Ele usa um banco vazio com a migração aplicada. Se já houver cadastros, a execução termina sem modificar os dados.
+
+Crie `.env.development` na raiz. Use a conexão da branch de desenvolvimento e o ID dessa mesma branch. Para PostgreSQL local, basta a primeira variável.
+
+```dotenv
+DATABASE_URL="postgresql://usuario:senha@localhost:5432/instrutor_monitor"
+NEON_DEV_BRANCH_ID="br-id-da-branch-de-desenvolvimento"
 ```
 
-Confira o [painel da turma](http://localhost:3333/api/dashboard/kpis?periodo=Manha) e a [lista de estudantes sem classificação de risco](http://localhost:3333/api/estudantes?risco=SEM_REGISTRO). Apenas o Estudante C deve aparecer nessa lista.
+Execute os comandos abaixo em um terminal sem `DATABASE_URL` previamente exportada e com a porta 3333 livre. O seed não carrega o arquivo `.env` e bloqueia a branch de produção deste projeto.
 
-</details>
+```sh
+npm run db:seed
+node --env-file=.env.development --import tsx server.ts
+```
+
+A turma DEMO-01 tem três estudantes. O Estudante A possui uma competência. O Estudante B participa de uma oficina e tem uma barreira registrada. Ambos têm avaliação diagnóstica. O Estudante C ainda não tem classificação de risco. Confira o [painel](http://localhost:3333/api/dashboard/kpis) e a [lista sem classificação](http://localhost:3333/api/estudantes?risco=SEM_REGISTRO).
 
 ## Referência da API
 
