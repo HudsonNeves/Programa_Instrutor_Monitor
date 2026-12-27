@@ -1,0 +1,104 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Unidade {
+  id       Int     @id @default(autoincrement())
+  nome     String  @unique
+  turmas   Turma[]
+}
+
+model Curso {
+  id        Int     @id @default(autoincrement())
+  nome      String  @unique
+  turmas    Turma[]
+}
+
+model Turma {
+  id        Int         @id @default(autoincrement())
+  codigo    String      @unique
+  sala      String?
+  periodo   String?
+  unidadeId Int
+  cursoId   Int
+  unidade   Unidade     @relation(fields: [unidadeId], references: [id])
+  curso     Curso       @relation(fields: [cursoId], references: [id])
+  estudantes Estudante[]
+}
+
+model Estudante {
+  id              Int                       @id @default(autoincrement())
+  nome            String
+  veioPeloForms   Boolean                   @default(false)
+  riscoFalta      String?
+  percentualFalta Float?
+  turmaId         Int
+  turma           Turma                    @relation(fields: [turmaId], references: [id])
+  competencias    EstudanteCompetencia[]
+  barreiras       EstudanteBarreira[]
+  oficinas        EstudanteOficina[]
+  avaliacoes      Avaliacao[]
+
+  @@index([turmaId])
+  @@index([riscoFalta])
+}
+
+model Competencia {
+  id          Int                    @id @default(autoincrement())
+  nome        String                 @unique
+  estudantes  EstudanteCompetencia[]
+}
+
+model EstudanteCompetencia {
+  estudanteId  Int
+  competenciaId Int
+  estudante    Estudante  @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+  competencia  Competencia @relation(fields: [competenciaId], references: [id], onDelete: Cascade)
+
+  @@id([estudanteId, competenciaId])
+}
+
+model Barreira {
+  id         Int                  @id @default(autoincrement())
+  nome       String               @unique
+  estudantes EstudanteBarreira[]
+}
+
+model EstudanteBarreira {
+  estudanteId Int
+  barreiraId  Int
+  estudante   Estudante @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+  barreira    Barreira  @relation(fields: [barreiraId], references: [id], onDelete: Cascade)
+
+  @@id([estudanteId, barreiraId])
+}
+
+model Oficina {
+  id          Int                 @id @default(autoincrement())
+  nome        String              @unique
+  estudantes  EstudanteOficina[]
+}
+
+model EstudanteOficina {
+  estudanteId Int
+  oficinaId   Int
+  estudante   Estudante @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+  oficina     Oficina   @relation(fields: [oficinaId], references: [id], onDelete: Cascade)
+
+  @@id([estudanteId, oficinaId])
+}
+
+model Avaliacao {
+  id           Int        @id @default(autoincrement())
+  tipo         String?
+  observacao   String?
+  criadoEm     DateTime   @default(now())
+  estudanteId  Int
+  estudante    Estudante  @relation(fields: [estudanteId], references: [id], onDelete: Cascade)
+
+  @@index([estudanteId])
+}

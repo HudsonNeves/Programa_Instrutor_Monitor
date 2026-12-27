@@ -1,0 +1,48 @@
+{
+  "name": "programa_instrutor_monitor",
+  "version": "1.0.0",
+  "description": "",
+  "main": "server.ts",
+  "scripts": {
+    "dev": "tsx watch server.ts",
+    "start": "tsx server.ts",
+    "build": "tsc --noEmit",
+    "test": "tsc --noEmit",
+    "db:pull": "prisma db pull",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/HudsonNeves/Programa_Instrutor_Monitor.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/HudsonNeves/Programa_Instrutor_Monitor/issues"
+  },
+  "homepage": "https://github.com/HudsonNeves/Programa_Instrutor_Monitor#readme",
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "8.16.3",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^26.6.12",
+    "prisma": "7.10.1",
+    "tsx": "^4.23.16",
+    "typescript": "^6.0.3"
+  }
+}
