@@ -14,7 +14,7 @@ Imagine uma turma com três estudantes. Dois têm percentuais de falta registrad
 GET /api/dashboard/kpis?periodo=Manha
 ```
 
-Com os [dados fictícios da demonstração](#dados-de-demonstracao), a resposta esperada é a seguinte.
+Com os [dados de demonstração](#dados-de-demonstracao), a API retorna o resultado abaixo.
 
 ```json
 {
@@ -42,7 +42,7 @@ O [modelo de dados](prisma/schema.prisma) define as relações e os índices por
 
 ## Execução local
 
-Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. A API ainda não exige autenticação. Mantenha o ambiente isolado e use apenas dados fictícios.
+Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. A API ainda não exige autenticação. Mantenha o ambiente isolado e use apenas dados de demonstração.
 
 ```sh
 git clone https://github.com/HudsonNeves/Programa_Instrutor_Monitor.git
@@ -71,7 +71,7 @@ Abra [GET /api/health](http://localhost:3333/api/health). O campo `status` deve 
 <details>
 <summary><strong>Dados de demonstração</strong> · SQL para reproduzir o exemplo</summary>
 
-Execute o bloco uma vez no banco vazio após a migração. Os rótulos de risco são fictícios e servem apenas para testar os filtros.
+Execute o bloco uma vez no banco vazio após a migração. O exemplo inclui diferentes classificações de risco para testar os filtros.
 
 ```sql
 WITH unidade AS (
