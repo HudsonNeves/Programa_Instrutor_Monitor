@@ -2,9 +2,32 @@
 
 API REST para acompanhamento pedagógico de estudantes do Senac, desenvolvida com **TypeScript, Node.js, Express, Prisma e PostgreSQL**.
 
+## Autoria e responsabilidades
+
+**Joelma Aparecida Leite** idealizou o Programa Instrutor Monitor como um sistema de apoio ao acompanhamento pedagógico dos estudantes.
+
+**[Hudson Neves](https://github.com/HudsonNeves)** foi responsável pelo desenho da arquitetura, pela modelagem do banco de dados e pelo desenvolvimento e implementação do sistema. Seu trabalho inclui a estruturação da API REST, as consultas aos prontuários e as regras de cálculo dos indicadores.
+
+## Como a API apoia a equipe pedagógica
+
 Quais estudantes do período da manhã estão em alto risco de faltas? De quais oficinas eles já participaram? A API permite consultar os indicadores por unidade e período, localizar os estudantes desse grupo e abrir cada prontuário para conhecer as competências, as barreiras e as avaliações registradas.
 
 O projeto está em desenvolvimento. A versão atual oferece quatro rotas de leitura e uma migração para criar o banco de dados. A classificação de risco vem do cadastro do estudante.
+
+## Tecnologias e ferramentas
+
+| Área | Tecnologias | Uso no projeto |
+| --- | --- | --- |
+| Linguagens | TypeScript 6 e SQL | Tipagem estrita da aplicação, definição das tabelas e consultas ao banco |
+| Servidor HTTP | Node.js 24 e Express 5 | Execução da API, roteamento das requisições e respostas em JSON |
+| Banco de dados | PostgreSQL | Armazenamento de turmas, estudantes, vínculos pedagógicos e avaliações |
+| Modelagem e acesso a dados | Prisma ORM 7, Prisma Client e Prisma Migrate | Definição das relações, consultas tipadas e versionamento do esquema do banco |
+| Conexão com PostgreSQL | `@prisma/adapter-pg` e `pg` | Integração do Prisma Client com o PostgreSQL local ou hospedado no Neon |
+| Configuração | `dotenv` e `cors` | Leitura das variáveis de ambiente e configuração de requisições entre origens |
+| Desenvolvimento | npm, `tsx`, `tsc` e pacotes `@types` | Instalação das dependências, reinício automático da API durante o desenvolvimento e verificação de tipos |
+| Versionamento | Git e GitHub | Histórico do código, das migrações e da documentação |
+
+O [package.json](package.json) também inclui `bcrypt`, `jsonwebtoken` e `zod`. A versão atual ainda não usa essas bibliotecas nas rotas. O [package-lock.json](package-lock.json) registra as versões exatas das dependências.
 
 ## Exemplo de acompanhamento
 
