@@ -3,8 +3,11 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { PrismaClient, Prisma } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { registrarCadastros } from './cadastros';
+import { verificarDesenvolvimento } from './prisma/development';
 
-dotenv.config();
+const desenvolvimento = process.argv.includes('--development');
+dotenv.config({ path: desenvolvimento ? '.env.development' : '.env', quiet: true });
 
 const app = express();
 const databaseUrl = process.env.DATABASE_URL;
@@ -13,10 +16,11 @@ if (!databaseUrl) {
 }
 const adapter = new PrismaPg({ connectionString: databaseUrl });
 const prisma = new PrismaClient({ adapter });
-const PORT = process.env.PORT || 3333;
+const PORT = process.env.PORT || (desenvolvimento ? 3334 : 3333);
 
-app.use(cors());
+if (!desenvolvimento) app.use(cors());
 app.use(express.json());
+if (desenvolvimento) registrarCadastros(app, prisma, databaseUrl);
 
 // ==========================================
 // 1. HEALTH CHECK (Testar conexão com o Neon)
@@ -227,6 +231,16 @@ app.get('/api/estudantes/:id', async (req: Request, res: Response) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`🚀 API do Programa Instrutor Monitor rodando em http://localhost:${PORT}`);
-});
+if (desenvolvimento) {
+  prisma.$transaction(tx => verificarDesenvolvimento(tx, databaseUrl))
+    .then(() => app.listen(Number(PORT), '127.0.0.1', () => {
+      console.log(`API de desenvolvimento em http://127.0.0.1:${PORT}`);
+    }))
+    .catch(async () => {
+      console.error('Falha ao validar o banco de desenvolvimento. Confira .env.development.');
+      await prisma.$disconnect();
+      process.exitCode = 1;
+    });
+} else {
+  app.listen(Number(PORT), () => console.log(`API de consultas em http://localhost:${PORT}`));
+}

@@ -12,7 +12,7 @@ API REST para acompanhamento pedagógico de estudantes do Senac, desenvolvida co
 
 Quais estudantes do período da manhã estão em alto risco de faltas? De quais oficinas eles já participaram? A API permite consultar os indicadores por unidade e período, localizar os estudantes desse grupo e abrir cada prontuário para conhecer as competências, as barreiras e as avaliações registradas.
 
-O projeto está em desenvolvimento. A versão atual oferece quatro rotas de leitura e uma migração para criar o banco de dados. A classificação de risco vem do cadastro do estudante.
+O projeto oferece quatro rotas de leitura e três rotas de cadastro exclusivas do ambiente de desenvolvimento. A classificação de risco vem do cadastro do estudante.
 
 ## Tecnologias e ferramentas
 
@@ -53,7 +53,7 @@ Com os [dados de demonstração](#dados-de-demonstracao), a API retorna o result
 }
 ```
 
-Para identificar quem precisa de acompanhamento, consulte [os estudantes em alto risco](http://localhost:3333/api/estudantes?periodo=Manha&risco=Alto%20Risco). Use o `id` retornado em `GET /api/estudantes/:id` para consultar o prontuário individual.
+Para identificar quem precisa de acompanhamento, consulte [os estudantes em alto risco](http://127.0.0.1:3334/api/estudantes?periodo=Manha&risco=Alto%20Risco). Use o `id` retornado em `GET /api/estudantes/:id` para consultar o prontuário individual.
 
 ## Decisões técnicas
 
@@ -101,16 +101,29 @@ Crie `.env.development` na raiz. Use a conexão da branch de desenvolvimento e o
 ```dotenv
 DATABASE_URL="postgresql://usuario:senha@localhost:5432/instrutor_monitor"
 NEON_DEV_BRANCH_ID="br-id-da-branch-de-desenvolvimento"
+PORT=3334
 ```
 
-Execute os comandos abaixo em um terminal sem `DATABASE_URL` previamente exportada e com a porta 3333 livre. O seed não carrega o arquivo `.env` e bloqueia a branch de produção deste projeto.
+Execute os comandos abaixo em um terminal sem `DATABASE_URL` previamente exportada e com a porta 3334 livre. O seed e o servidor de desenvolvimento conferem o ID da branch e bloqueiam a produção deste projeto.
 
 ```sh
 npm run db:seed
-node --env-file=.env.development --import tsx server.ts
+npm run dev:cadastros
 ```
 
-A turma DEMO-01 tem três estudantes. O Estudante A possui uma competência. O Estudante B participa de uma oficina e tem uma barreira registrada. Ambos têm avaliação diagnóstica. O Estudante C ainda não tem classificação de risco. Confira o [painel](http://localhost:3333/api/dashboard/kpis) e a [lista sem classificação](http://localhost:3333/api/estudantes?risco=SEM_REGISTRO).
+A turma DEMO-01 tem três estudantes. O Estudante A possui uma competência. O Estudante B participa de uma oficina e tem uma barreira registrada. Ambos têm avaliação diagnóstica. O Estudante C ainda não tem classificação de risco. Confira o [painel](http://127.0.0.1:3334/api/dashboard/kpis) e a [lista sem classificação](http://127.0.0.1:3334/api/estudantes?risco=SEM_REGISTRO).
+
+## Cadastros em desenvolvimento
+
+Use o Thunder Client em `http://127.0.0.1:3334` com corpo JSON. O comando `npm start` mantém apenas as consultas na porta configurada pelo `.env`.
+
+| Rota | Exemplo de corpo JSON |
+| --- | --- |
+| `POST /api/unidades` | `{"nome":"Unidade Teste API"}` |
+| `POST /api/cursos` | `{"nome":"Curso Teste API"}` |
+| `POST /api/turmas` | `{"codigo":"API-01","unidadeId":2,"cursoId":2,"periodo":"Tarde","sala":"Sala 02"}` |
+
+Use na turma os IDs devolvidos pelos dois primeiros cadastros. Cada criação retorna 201. Um nome ou código repetido retorna 409. Campos inválidos retornam 400 e referências inexistentes retornam 422. Confira os vínculos no SQL Editor da mesma branch com [esta consulta](tests/cadastros.sql).
 
 ## Referência da API
 
@@ -125,6 +138,6 @@ O filtro `local` corresponde ao nome da unidade. Use `risco=SEM_REGISTRO` para e
 
 ## Verificação e próximos passos
 
-`npm test` verifica os tipos com o TypeScript e `npm run db:validate` valida o esquema Prisma. Ainda não há testes automatizados das rotas.
+`npm test` verifica os tipos com o TypeScript e `npm run db:validate` valida o esquema Prisma. `npm run test:cadastros` testa os três POSTs em um banco temporário, encerra a API e verifica a persistência por SQL.
 
 As prioridades são restringir o acesso aos prontuários, cobrir os filtros e indicadores com testes de integração e revisar o cálculo de `comDiagnostica`. Hoje esse campo conta estudantes com pelo menos uma avaliação de qualquer tipo.

@@ -1,25 +1,17 @@
 import { config } from 'dotenv';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { DestinoBloqueado, verificarDesenvolvimento } from './development';
 
 config({ path: '.env.development', quiet: true });
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) throw new Error('Configure DATABASE_URL em .env.development.');
-const local = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(connectionString).hostname);
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString }) });
 
 async function seed() {
   const ids = await prisma.$transaction(async (tx) => {
-    const [destino] = await tx.$queryRaw<{ branch: string | null }[]>`
-      SELECT current_setting('neon.branch_id', true) AS branch
-    `;
-    if (destino.branch || !local) {
-      if (!destino.branch || destino.branch === 'br-fancy-tree-bngv25bu' ||
-          destino.branch !== process.env.NEON_DEV_BRANCH_ID) {
-        throw new Error('Seed bloqueado. Confira a branch de desenvolvimento do Neon.');
-      }
-    }
+    await verificarDesenvolvimento(tx, connectionString!);
     // As demais tabelas dependem desses cadastros por chaves estrangeiras.
     const [estado] = await tx.$queryRaw<{ ocupado: boolean }[]>`
       SELECT EXISTS (SELECT FROM "Unidade") OR EXISTS (SELECT FROM "Curso")
@@ -65,6 +57,6 @@ async function seed() {
 }
 
 seed().catch((error) => {
-  console.error('Falha ao executar o seed.', error.message?.startsWith('Seed bloqueado') ? error.message : error.code ?? error.name);
+  console.error('Falha ao executar o seed.', error instanceof DestinoBloqueado ? error.message : error.code ?? error.name);
   process.exitCode = 1;
 }).finally(() => prisma.$disconnect());

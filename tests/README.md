@@ -1,7 +1,7 @@
 # Conferência das consultas da API
 
-1. Na raiz do projeto, execute `npm start` com a porta 3333 e o banco de teste configurado no `.env`.
-2. No Thunder Client, importe [a coleção](thunder-collection.json) e execute a pasta **Consultas e erros**. As requisições usam `http://127.0.0.1:3333`.
+1. Na raiz do projeto, execute `npm run dev:cadastros` com a porta 3334 e o banco de teste configurado no `.env.development`.
+2. No Thunder Client, importe [a coleção](thunder-collection.json) e execute a pasta **Consultas e erros**. As requisições usam `http://127.0.0.1:3334`.
 3. No SQL Editor do Neon, selecione a mesma branch e o mesmo banco da API. Execute [conferencia.sql](conferencia.sql) por inteiro. O script usa uma transação somente leitura.
 4. Compare os indicadores e a paginação com os resultados abaixo. Execute a segunda pasta apenas em um banco de demonstração com o estudante de ID 1.
 
