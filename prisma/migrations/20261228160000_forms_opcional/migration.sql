@@ -1,0 +1,1 @@
+ALTER TABLE "Estudante" ALTER COLUMN "veioPeloForms" DROP NOT NULL;

@@ -33,7 +33,7 @@ model Turma {
 model Estudante {
   id              Int                       @id @default(autoincrement())
   nome            String
-  veioPeloForms   Boolean                   @default(false)
+  veioPeloForms   Boolean?                  @default(false)
   riscoFalta      String?
   percentualFalta Float?
   turmaId         Int
