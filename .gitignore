@@ -1,4 +1,9 @@
 node_modules
+/dist/
 .env
 .env.*
 /debug.log
+*.xlsx
+*.xls
+*.csv
+*.dump
