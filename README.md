@@ -12,7 +12,7 @@ API REST para acompanhamento pedagógico de estudantes do Senac, desenvolvida co
 
 Quais estudantes do período da manhã estão em alto risco de faltas? De quais oficinas eles já participaram? A API permite consultar os indicadores por unidade e período, localizar os estudantes desse grupo e abrir cada prontuário para conhecer as competências, as barreiras e as avaliações registradas.
 
-O projeto oferece quatro rotas de leitura e três rotas de cadastro exclusivas do ambiente de desenvolvimento. A classificação de risco vem do cadastro do estudante.
+O projeto oferece consultas locais e cadastros em desenvolvimento. A classificação de risco vem do cadastro do estudante. Para a carga de dezembro de 2026, use o [modo de consulta restrita](PIM.md).
 
 ## Tecnologias e ferramentas
 
@@ -23,11 +23,11 @@ O projeto oferece quatro rotas de leitura e três rotas de cadastro exclusivas d
 | Banco de dados | PostgreSQL | Armazenamento de turmas, estudantes, vínculos pedagógicos e avaliações |
 | Modelagem e acesso a dados | Prisma ORM 7, Prisma Client e Prisma Migrate | Definição das relações, consultas tipadas e versionamento do esquema do banco |
 | Conexão com PostgreSQL | `@prisma/adapter-pg` e `pg` | Integração do Prisma Client com o PostgreSQL local ou hospedado no Neon |
-| Configuração | `dotenv` e `cors` | Leitura das variáveis de ambiente e configuração de requisições entre origens |
+| Configuração e validação | `dotenv` e `zod` | Leitura de configuração e validação das requisições |
 | Desenvolvimento | npm, `tsx`, `tsc` e pacotes `@types` | Instalação das dependências, reinício automático da API durante o desenvolvimento e verificação de tipos |
 | Versionamento | Git e GitHub | Histórico do código, das migrações e da documentação |
 
-O [package.json](package.json) também inclui `bcrypt`, `jsonwebtoken` e `zod`. A versão atual ainda não usa essas bibliotecas nas rotas. O [package-lock.json](package-lock.json) registra as versões exatas das dependências.
+O [package.json](package.json) também inclui `bcrypt` e `jsonwebtoken`. Ainda não há contas individuais. O [package-lock.json](package-lock.json) registra as versões exatas das dependências.
 
 ## Exemplo de acompanhamento
 
@@ -44,6 +44,7 @@ Com os [dados de demonstração](#dados-de-demonstracao), a API retorna o result
   "total": 3,
   "formsSim": 2,
   "formsNao": 1,
+  "formsSemRegistro": 0,
   "comOficina": 1,
   "mediaFalta": 20,
   "altoRisco": 1,
@@ -61,11 +62,11 @@ Para identificar quem precisa de acompanhamento, consulte [os estudantes em alto
 - **O banco evita vínculos duplicados.** Chaves primárias compostas impedem que uma mesma oficina, competência ou barreira seja associada duas vezes ao mesmo estudante.
 - **A paginação segue uma ordem estável.** A consulta ordena os estudantes por ID e retorna 30 registros por padrão, com limite de 200 por página.
 
-O [modelo de dados](prisma/schema.prisma) define as relações e os índices por turma, risco e estudante avaliado. As [rotas e regras de cálculo](server.ts) estão concentradas em um único arquivo nesta versão.
+O [modelo de dados](prisma/schema.prisma) define as relações e os índices por turma, risco e estudante avaliado. O [servidor](server.ts) registra as [consultas](consultas.ts) e os [cadastros](cadastros.ts) de acordo com o modo selecionado.
 
 ## Execução local
 
-Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. A API ainda não exige autenticação. Mantenha o ambiente isolado e use apenas dados de demonstração.
+Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. Os modos padrão e de cadastros são locais, sem autenticação, e devem conter apenas dados fictícios. A API escuta em 127.0.0.1 e não libera CORS.
 
 ```sh
 git clone https://github.com/HudsonNeves/Programa_Instrutor_Monitor.git
@@ -122,6 +123,12 @@ Use o Thunder Client em `http://127.0.0.1:3334` com corpo JSON. O comando `npm s
 | `POST /api/unidades` | `{"nome":"Unidade Teste API"}` |
 | `POST /api/cursos` | `{"nome":"Curso Teste API"}` |
 | `POST /api/turmas` | `{"codigo":"API-01","unidadeId":2,"cursoId":2,"periodo":"Tarde","sala":"Sala 02"}` |
+| `POST /api/estudantes` | `{"nome":"Estudante Teste","turmaId":1,"percentualFalta":10,"oficinas":[1]}` |
+| `POST /api/avaliacoes` | `{"estudanteId":1,"tipo":"Diagnóstica","observacao":"Exemplo fictício"}` |
+
+Unidades, cursos, turmas, competências (`competencias`), barreiras e oficinas aceitam GET e POST na coleção e PATCH por ID. Os três últimos catálogos recebem o campo `nome`. DELETE por ID existe apenas para unidades, cursos e turmas sem dependências. A API retorna 409 quando há vínculos.
+
+No POST de estudante, as listas opcionais `competencias`, `barreiras` e `oficinas` recebem IDs sem repetições. O PATCH de estudante altera só campos simples. O percentual vai de 0 a 100. Os valores de risco aceitos são Alto Risco, Médio Risco, Baixo Risco e null.
 
 Use na turma os IDs devolvidos pelos dois primeiros cadastros. Cada criação retorna 201. Um nome ou código repetido retorna 409. Campos inválidos retornam 400 e referências inexistentes retornam 422. Confira os vínculos no SQL Editor da mesma branch com [esta consulta](tests/cadastros.sql).
 
@@ -134,10 +141,10 @@ Use na turma os IDs devolvidos pelos dois primeiros cadastros. Cada criação re
 | `GET /api/estudantes` | Buscar por nome, código da turma ou sala | `search`, `local`, `periodo`, `risco`, `page`, `limit` |
 | `GET /api/estudantes/:id` | Consultar um prontuário | ID do estudante no caminho |
 
-O filtro `local` corresponde ao nome da unidade. Use `risco=SEM_REGISTRO` para encontrar estudantes sem classificação. O painel aceita `forms=SIM` ou `forms=NÃO`.
+O filtro `local` corresponde ao nome da unidade. Use `risco=SEM_REGISTRO` para encontrar estudantes sem classificação. Lista e painel aceitam `forms=SIM`, `forms=NÃO` ou `forms=SEM_REGISTRO`. Apenas avaliações do tipo `Diagnóstica` contam no indicador. IDs, páginas e limites precisam ser inteiros positivos.
 
 ## Verificação e próximos passos
 
-`npm test` verifica os tipos com o TypeScript e `npm run db:validate` valida o esquema Prisma. `npm run test:cadastros` testa os três POSTs em um banco temporário, encerra a API e verifica a persistência por SQL.
+`npm test` verifica os tipos e executa os testes de integração em PGlite com dados fictícios. `npm run db:validate` valida o esquema Prisma. A [pipeline](.github/workflows/backend.yml) usa apenas a base temporária.
 
-As prioridades são restringir o acesso aos prontuários, cobrir os filtros e indicadores com testes de integração e revisar o cálculo de `comDiagnostica`. Hoje esse campo conta estudantes com pelo menos uma avaliação de qualquer tipo.
+Antes do uso multiusuário, definir identidade de matrícula, permissões por profissional e turma, auditoria de acessos e regras de retenção de histórico.
