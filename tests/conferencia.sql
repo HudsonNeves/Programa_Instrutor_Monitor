@@ -8,12 +8,13 @@ SELECT 1 AS conexao;
 WITH base AS (
   SELECT e.*,
     EXISTS (SELECT 1 FROM "EstudanteOficina" o WHERE o."estudanteId" = e.id) AS oficina,
-    EXISTS (SELECT 1 FROM "Avaliacao" a WHERE a."estudanteId" = e.id) AS avaliado
+    EXISTS (SELECT 1 FROM "Avaliacao" a WHERE a."estudanteId" = e.id AND a.tipo = 'Diagnóstica') AS avaliado
   FROM "Estudante" e
 )
 SELECT f.caso, count(e.id) AS total,
   count(*) FILTER (WHERE e."veioPeloForms") AS "formsSim",
   count(*) FILTER (WHERE NOT e."veioPeloForms") AS "formsNao",
+  count(*) FILTER (WHERE e.id IS NOT NULL AND e."veioPeloForms" IS NULL) AS "formsSemRegistro",
   count(*) FILTER (WHERE e.oficina) AS "comOficina",
   coalesce(round(avg(e."percentualFalta")::numeric, 2), 0) AS "mediaFalta",
   count(*) FILTER (WHERE e."riscoFalta" = 'Alto Risco') AS "altoRisco",
