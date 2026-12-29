@@ -2,6 +2,16 @@
 
 API REST para acompanhamento pedagógico de estudantes do Senac, desenvolvida com **TypeScript, Node.js, Express, Prisma e PostgreSQL**.
 
+## Painel em React
+
+Na raiz do projeto, execute `npm --prefix frontend ci` e `npm --prefix frontend run dev`. Abra [o painel local](http://127.0.0.1:5173) e escolha **Explorar demonstração** para testar os filtros com 375 estudantes fictícios. O Vite encaminha as requisições de login para a API de cadastros em 127.0.0.1:3334. Inicie essa API separadamente para testar contas de desenvolvimento.
+
+Para usar a interface com outra base, execute `npm --prefix frontend run build` e inicie o modo de API desejado a partir da raiz. O Express serve a interface no próprio endereço da API. Para o [modo PIM](PIM.md), use `npm run pim:consultas` e abra [a porta 3335](http://127.0.0.1:3335) com a conta individual desse ambiente. O token fica apenas em memória. Recarregar a página exige novo login.
+
+O painel carrega a base autorizada em lotes de 200 por `GET /api/dashboard/base`, sem relatos. Os filtros e gráficos trabalham sobre os registros carregados no login. A participação corresponde a pelo menos uma oficina ou avaliação diagnóstica. A média ignora faltas sem registro. O cronograma considera a última avaliação diagnóstica disponível por estudante. Os alertas de 20% e 25% seguem a referência visual. Monitores consultam apenas indicadores agregados. A interface oferece CSV para administrador, coordenador e demonstração. O arquivo pode conter dados pessoais e deve ficar em local autorizado.
+
+Execute `npm --prefix frontend test` para conferir a interface em DOM simulado. Os testes de autorização das rotas fazem parte de `npm test` na raiz.
+
 ## Autoria e responsabilidades
 
 **Joelma Aparecida Leite** idealizou o Programa Instrutor Monitor como um sistema de apoio ao acompanhamento pedagógico dos estudantes.

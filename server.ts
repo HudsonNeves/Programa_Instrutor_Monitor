@@ -29,6 +29,7 @@ const adapter = new PrismaPg({ connectionString: destino.href }, pim ? {schema:'
 const prisma = new PrismaClient({adapter});
 const port = Number(pim ? 3335 : config.PORT || (desenvolvimento ? 3334 : 3333));
 const acesso = new Acesso(destino, pim ? 'pim_202612' : desenvolvimento ? 'cadastros' : 'consulta');
+app.use(express.static('frontend/dist',{index:'index.html',dotfiles:'deny'}));
 acesso.registrar(app,prisma);
 if (desenvolvimento) registrarCadastros(app,prisma,url);
 registrarConsultas(app,prisma,chave);

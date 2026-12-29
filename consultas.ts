@@ -44,6 +44,33 @@ export function registrarConsultas(app: Express, prisma: PrismaClient, chave?: B
   });
 
   const prontuarios = permitir('ADMIN','COORDENADOR','INSTRUTOR');
+  app.get('/api/dashboard/base',prontuarios,async (req,res)=>{
+    const input = z.strictObject({apos:inteiro.optional()}).safeParse(req.query);
+    if (!input.success) return res.sendStatus(400);
+    const lote = await prisma.estudante.findMany({
+      where:{...escopo(res),id:{gt:input.data.apos ?? 0}},take:200,orderBy:{id:'asc'},
+      select:{id:true,nome:true,percentualFalta:true,
+        turma:{select:{codigo:true,periodo:true,curso:{select:{nome:true}},unidade:{select:{nome:true}}}},
+        oficinas:{select:{oficina:{select:{nome:true}}}},
+        competencias:{select:{competencia:{select:{nome:true}}}},
+        barreiras:{select:{barreira:{select:{nome:true}}}},
+        avaliacoes:{where:{tipo:'Diagnóstica'},select:{criadoEm:true},orderBy:{criadoEm:'desc'},take:1}},
+    });
+    type Origem = {estudanteId:number; instrutor:string|null; dias:string|null; situacao:string|null; horario:string|null};
+    const detalhes = chave && lote.length ? await prisma.$queryRaw<Origem[]>`
+      SELECT "estudanteId",instrutor,dias,situacao,horario FROM pim_202612."OrigemPim"
+      WHERE "estudanteId" IN (${Prisma.join(lote.map(e=>e.id))})` : [];
+    const origem = new Map(detalhes.map(o=>[o.estudanteId,o]));
+    res.json({pim:!!chave, dados:lote.map(e=>{
+      const o = origem.get(e.id);
+      return {id:e.id,nome:nome(e),falta:e.percentualFalta,turma:e.turma.codigo,
+        curso:e.turma.curso.nome,local:e.turma.unidade.nome,periodo:e.turma.periodo,
+        oficinas:e.oficinas.map(x=>x.oficina.nome),defasagens:e.competencias.map(x=>x.competencia.nome),
+        barreiras:e.barreiras.map(x=>x.barreira.nome),data:e.avaliacoes[0]?.criadoEm.toISOString().slice(0,10) ?? null,
+        instrutor:o?.instrutor ? abrir(chave,o.instrutor,e.id+':instrutor') : null,
+        dias:o?.dias ?? null,situacao:o?.situacao ?? null,horario:o?.horario ?? null};
+    }),proximo:lote.length===200 ? lote[199].id : null});
+  });
   app.get('/api/estudantes',prontuarios,async (req,res)=>{
     const input = lista.safeParse(req.query);
     if (!input.success) return res.status(400).json({error:'Filtros ou paginação inválidos.'});

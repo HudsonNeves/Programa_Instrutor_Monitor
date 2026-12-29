@@ -33,7 +33,7 @@ async function testar() {
     const inicio = await Promise.race([once(api.stdout, 'data'), saida]);
     assert.match(String(inicio[0]), /127\.0\.0\.1:13334/);
     const base = 'http://127.0.0.1:13334/api/';
-    let headers = {};
+    let headers = {Origin:'http://localhost:9999'};
     async function chamar(rota,status,body,method=body?'POST':'GET') {
       const r = await fetch(base+rota,{method,headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(body)});
       assert.equal(r.status,status,rota);
@@ -44,7 +44,10 @@ async function testar() {
       const {token} = await chamar('auth/login',200,{email,senha});
       return {Authorization:'Bearer '+token};
     }
+    await chamar('auth/login',403,{email:'admin@example.org',senha});
+    headers = {Origin:new URL(base).origin};
     await chamar('health',401);
+    await chamar('dashboard/base',401);
     await chamar('estudantes',401);
     await chamar('unidades',401,{nome:'X'});
     await chamar('auth/login',401,{email:'admin@example.org',senha:senha+'x'});
@@ -121,12 +124,19 @@ async function testar() {
     await chamar('usuarios',201,{email:'instrutor@example.org',senha,perfil:'INSTRUTOR',turmaId:1});
     await chamar('usuarios',201,{email:'coord@example.org',senha,perfil:'COORDENADOR'});
     const sessao = headers = await login(monitor.email);
+    await chamar('dashboard/base',403);
     assert.equal((await chamar('dashboard/kpis',200)).total,4);
     await chamar('estudantes',403);
     await chamar('estudantes/1',403);
     await chamar('avaliacoes',403,{estudanteId:1,tipo:'Final'});
     await chamar('usuarios',403);
     headers = await login('instrutor@example.org');
+    const painel = await chamar('dashboard/base',200);
+    assert.equal(painel.dados.length,4);
+    assert(painel.dados.every(a=>a.turma==='T-01' && !('observacao' in a)));
+    assert.equal(painel.dados.find(a=>a.id===novo.id).oficinas[0],'Oficina A');
+    assert.equal((await chamar('dashboard/base?apos=1',200)).dados.length,3);
+    await chamar('dashboard/base?turmaId=2',400);
     assert.equal((await chamar('estudantes',200)).pagination.total,4);
     assert.equal((await chamar('estudantes?search=Outro',200)).pagination.total,0);
     await chamar('estudantes/1',200);

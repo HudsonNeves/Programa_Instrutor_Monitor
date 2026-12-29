@@ -70,7 +70,9 @@ export class Acesso {
     const db = this.db;
     app.use((req,res,next)=>{
       res.set('Cache-Control','no-store');
-      if (req.headers.origin || !['127.0.0.1','localhost'].includes(req.hostname)) return res.sendStatus(403);
+      const {origin,host} = req.headers;
+      if (!['127.0.0.1','localhost'].includes(req.hostname) ||
+          (origin !== undefined && origin !== 'http://'+host)) return res.sendStatus(403);
       next();
     });
     app.use(express.json({limit:'64kb'}));

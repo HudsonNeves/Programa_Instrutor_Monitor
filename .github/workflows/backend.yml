@@ -18,3 +18,6 @@ jobs:
       - run: npm run db:validate
       - run: npm test
       - run: npm run build
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend test
+      - run: npm --prefix frontend run build
