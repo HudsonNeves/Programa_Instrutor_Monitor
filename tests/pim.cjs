@@ -2,7 +2,8 @@
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
 const assert = require('node:assert/strict');
-const {PIM_TOKEN} = require('dotenv').parse(require('node:fs').readFileSync('.env.pim'));
+const token = process.env.PIM_SESSAO;
+if (!token) throw Error('Defina PIM_SESSAO com uma sessão de administrador ou coordenador.');
 
 async function testar(){
   const args = process.argv.includes('--build') ? ['dist/server.js'] : ['--import','tsx','server.ts'];
@@ -13,7 +14,7 @@ async function testar(){
     assert.equal((await fetch(base+'estudantes')).status,401);
     assert.equal((await fetch(base+'estudantes',{headers:{Authorization:'Bearer '+'X'.repeat(64)}})).status,401);
     async function get(path,status=200,method='GET'){
-      const res = await fetch(base+path,{method,headers:{Authorization:'Bearer '+PIM_TOKEN}});
+      const res = await fetch(base+path,{method,headers:{Authorization:'Bearer '+token}});
       assert.equal(res.status,status);
       assert.equal(res.headers.get('cache-control'),'no-store');
       if(status===200) return res.json();

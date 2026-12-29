@@ -1,6 +1,7 @@
 import { Express } from 'express';
 import { Prisma, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { escopo, permitir } from './acesso';
 const { abrir } = require('./scripts/sigilo.cjs');
 
 const inteiro = z.string().regex(/^[1-9]\d*$/).transform(Number).pipe(z.int().max(2147483647));
@@ -35,7 +36,7 @@ export function registrarConsultas(app: Express, prisma: PrismaClient, chave?: B
   app.get('/api/dashboard/kpis',async (req,res)=>{
     const input = filtros.safeParse(req.query);
     if (!input.success) return res.status(400).json({error:'Filtros inválidos.'});
-    const where = selecionar(input.data);
+    const where = {...selecionar(input.data),...escopo(res)};
     const [base,forms,riscos,comOficina,comDiagnostica] = await prisma.$transaction([
       prisma.estudante.aggregate({where,_count:true,_avg:{percentualFalta:true}}),
       prisma.estudante.groupBy({where,by:['veioPeloForms'],_count:true}),
@@ -53,14 +54,15 @@ export function registrarConsultas(app: Express, prisma: PrismaClient, chave?: B
     });
   });
 
-  app.get('/api/estudantes',async (req,res)=>{
+  const prontuarios = permitir('ADMIN','COORDENADOR','INSTRUTOR');
+  app.get('/api/estudantes',prontuarios,async (req,res)=>{
     const input = lista.safeParse(req.query);
     if (!input.success) return res.status(400).json({error:'Filtros ou paginação inválidos.'});
     const {page,limit,search} = input.data;
     const take = Math.min(200,limit);
     const skip = (page-1)*take;
     if (skip>2147483647) return res.status(400).json({error:'Página fora do limite.'});
-    const where = selecionar(input.data);
+    const where: Prisma.EstudanteWhereInput = {...selecionar(input.data),...escopo(res)};
     if (search) {
       const busca = {contains:search,mode:'insensitive'} as const;
       // Os nomes cifrados da fotografia de dezembro só podem ser pesquisados localmente.
@@ -77,10 +79,11 @@ export function registrarConsultas(app: Express, prisma: PrismaClient, chave?: B
     res.json({data:data.map(e=>({...e,nome:nome(e)})),pagination:{total,page,limit:take,totalPages:Math.ceil(total/take)}});
   });
 
-  app.get('/api/estudantes/:id',async (req,res)=>{
+  app.get('/api/estudantes/:id',prontuarios,async (req,res)=>{
     const input = inteiro.safeParse(req.params.id);
     if (!input.success) return res.status(400).json({error:'ID inválido.'});
-    const e = await prisma.estudante.findUnique({where:{id:input.data},include:{
+    res.locals.alvo = input.data;
+    const e = await prisma.estudante.findUnique({where:{id:input.data,...escopo(res)},include:{
       turma,competencias:{include:{competencia:true}},barreiras:{include:{barreira:true}},
       oficinas:{include:{oficina:true}},avaliacoes:{orderBy:{criadoEm:'desc'}},
     }});

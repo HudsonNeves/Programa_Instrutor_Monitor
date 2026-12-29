@@ -3,8 +3,7 @@ const fs = require('node:fs');
 
 function chave(criar=false) {
   if (criar && !fs.existsSync('.env.pim')) {
-    fs.writeFileSync('.env.pim', 'PIM_KEY='+randomBytes(32).toString('hex')+
-      '\nPIM_TOKEN='+randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
+    fs.writeFileSync('.env.pim', 'PIM_KEY='+randomBytes(32).toString('hex')+'\n',{flag:'wx',mode:0o600});
   }
   const config = require('dotenv').parse(fs.readFileSync('.env.pim'));
   if (!/^[a-f0-9]{64}$/.test(config.PIM_KEY || '')) throw Error('Chave inválida');

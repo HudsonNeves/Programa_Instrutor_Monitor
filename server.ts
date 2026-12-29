@@ -1,6 +1,6 @@
 import express, { ErrorRequestHandler } from 'express';
 import { readFileSync } from 'node:fs';
-import { timingSafeEqual } from 'node:crypto';
+import { Acesso } from './acesso';
 import dotenv from 'dotenv';
 import { PrismaClient } from '@prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
@@ -23,22 +23,13 @@ if (pim) {
   if (!destino.hostname.endsWith('.neon.tech') || !config.NEON_DEV_BRANCH_ID) throw Error('Destino inválido');
   process.env.NEON_DEV_BRANCH_ID = config.NEON_DEV_BRANCH_ID;
   destino.searchParams.set('sslmode','verify-full');
-  const {PIM_TOKEN} = dotenv.parse(readFileSync('.env.pim'));
-  if (!/^[a-f0-9]{64}$/.test(PIM_TOKEN || '')) throw Error('Token inválido');
   chave = require('./scripts/sigilo.cjs').chave();
-  const esperado = Buffer.from('Bearer ' + PIM_TOKEN);
-  app.use((req,res,next) => {
-    res.set('Cache-Control','no-store');
-    const recebido = Buffer.from(req.headers.authorization || '');
-    if (req.headers.origin || !['127.0.0.1','localhost'].includes(req.hostname)) return res.sendStatus(403);
-    if (recebido.length !== esperado.length || !timingSafeEqual(recebido,esperado)) return res.sendStatus(401);
-    next();
-  });
 }
 const adapter = new PrismaPg({ connectionString: destino.href }, pim ? {schema:'pim_202612'} : {});
 const prisma = new PrismaClient({adapter});
 const port = Number(pim ? 3335 : config.PORT || (desenvolvimento ? 3334 : 3333));
-app.use(express.json({limit:'64kb'}));
+const acesso = new Acesso(destino, pim ? 'pim_202612' : desenvolvimento ? 'cadastros' : 'consulta');
+acesso.registrar(app,prisma);
 if (desenvolvimento) registrarCadastros(app,prisma,url);
 registrarConsultas(app,prisma,chave);
 const erros: ErrorRequestHandler = (err,_req,res,_next) => {
@@ -49,10 +40,16 @@ app.use(erros);
 
 async function iniciar() {
   if (pim || desenvolvimento) await prisma.$transaction(tx => verificarDesenvolvimento(tx,destino.href));
+  if (process.argv.includes('--criar-admin')) {
+    const email = process.argv.find(arg=>arg.startsWith('--email='))?.slice(8);
+    await acesso.primeiroAdmin(email);
+    await prisma.$disconnect();
+    return;
+  }
   app.listen(port,'127.0.0.1',()=>console.log(`API local em http://127.0.0.1:${port}`));
 }
 iniciar().catch(async ()=>{
-  console.error('Não foi possível validar o destino do banco.');
+  console.error('Confira o destino do banco e, ao criar o administrador, o e-mail e a existência de contas.');
   await prisma.$disconnect();
   process.exitCode=1;
 });

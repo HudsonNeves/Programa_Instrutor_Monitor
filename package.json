@@ -4,6 +4,7 @@
   "description": "",
   "main": "server.ts",
   "scripts": {
+    "acesso:admin": "tsx server.ts --criar-admin",
     "dev": "tsx watch server.ts",
     "dev:cadastros": "tsx server.ts --development",
     "start": "tsx server.ts",

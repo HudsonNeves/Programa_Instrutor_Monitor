@@ -1,6 +1,7 @@
 import type { Express, RequestHandler } from 'express';
 import type { Prisma, PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { escopo } from './acesso';
 import { DestinoBloqueado, verificarDesenvolvimento } from './prisma/development';
 
 const texto = z.string().trim().min(1).max(150);
@@ -24,9 +25,11 @@ const avaliacao = z.strictObject({
 
 type Tx = Prisma.TransactionClient;
 export function registrarCadastros(app: Express, prisma: PrismaClient, url: string) {
-  function executar<T>(schema:z.ZodType<T>, operacao:(tx:Tx,dados:T,id:number)=>Promise<unknown>):RequestHandler {
+  function executar<T>(schema:z.ZodType<T>, operacao:(tx:Tx,dados:T,id:number,turmaId?:number)=>Promise<unknown>, aceitaInstrutor=false):RequestHandler {
     return async (req,res)=>{
-      if (req.headers.origin || !['localhost','127.0.0.1'].includes(req.hostname)) return res.sendStatus(403);
+      const perfil = res.locals.usuario.perfil;
+      if (!['ADMIN','COORDENADOR'].includes(perfil) &&
+          !(perfil==='INSTRUTOR' && aceitaInstrutor)) return res.sendStatus(403);
       const numero = caminho.safeParse(req.params.id);
       if (req.params.id !== undefined && !numero.success) return res.status(400).json({error:'ID inválido.'});
       const dados = schema.safeParse(['GET','HEAD','DELETE'].includes(req.method) ? {} : req.body);
@@ -34,8 +37,11 @@ export function registrarCadastros(app: Express, prisma: PrismaClient, url: stri
       try {
         const registro = await prisma.$transaction(async tx=>{
           await verificarDesenvolvimento(tx,url);
-          return operacao(tx,dados.data,numero.data ?? 0);
+          return operacao(tx,dados.data,numero.data ?? 0,escopo(res).turmaId);
         });
+        if (registro===null) return res.sendStatus(404);
+        if (registro && typeof registro==='object' && 'id' in registro)
+          res.locals.alvo = 'estudanteId' in registro ? registro.estudanteId : registro.id;
         if (req.method==='DELETE') return res.status(204).end();
         return res.status(req.method==='POST'?201:200).json(registro);
       } catch (error) {
@@ -78,5 +84,12 @@ export function registrarCadastros(app: Express, prisma: PrismaClient, url: stri
     }})));
   const edicao = estudante.omit({competencias:true,barreiras:true,oficinas:true}).partial().refine(preenchido);
   app.patch('/api/estudantes/:id',executar(edicao,(tx,data,id)=>tx.estudante.update({where:{id},data})));
-  app.post('/api/avaliacoes',executar(avaliacao,(tx,data)=>tx.avaliacao.create({data})));
+  app.post('/api/avaliacoes',executar(avaliacao,async (tx,data,_,turmaId)=>{
+    if (turmaId!==undefined) {
+      const linhas = await tx.$queryRaw<{id:number}[]>`
+        SELECT id FROM "Estudante" WHERE id=${data.estudanteId} AND "turmaId"=${turmaId} FOR UPDATE`;
+      if (!linhas.length) return null;
+    }
+    return tx.avaliacao.create({data});
+  },true));
 }
