@@ -1,0 +1,431 @@
+{
+  "clientName": "Thunder Client",
+  "collectionName": "Programa Instrutor Monitor",
+  "collectionId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+  "dateExported": "2026-12-27T16:35:56.296Z",
+  "version": "1.2",
+  "folders": [
+    {
+      "_id": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Consultas e erros",
+      "containerId": "",
+      "created": "2026-12-27T16:35:56.296Z",
+      "sortNum": 10000
+    },
+    {
+      "_id": "1cb003ae-8903-4b9a-8482-5caeb120a6f7",
+      "name": "Somente banco com exemplo do README",
+      "containerId": "",
+      "created": "2026-12-27T16:35:56.296Z",
+      "sortNum": 20000
+    }
+  ],
+  "requests": [
+    {
+      "_id": "e251d0cf-4850-4939-afdd-efd740a48ed8",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Disponibilidade",
+      "url": "http://127.0.0.1:3334/api/health",
+      "method": "GET",
+      "sortNum": 10000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.status",
+          "action": "equal",
+          "value": "ok"
+        }
+      ]
+    },
+    {
+      "_id": "749db0d0-dec9-4753-aa60-ee77e55e6802",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Indicadores",
+      "url": "http://127.0.0.1:3334/api/dashboard/kpis",
+      "method": "GET",
+      "sortNum": 20000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    },
+    {
+      "_id": "88e23e30-d344-457d-a0b1-54d8fef19033",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Origem Forms",
+      "url": "http://127.0.0.1:3334/api/dashboard/kpis?forms=SIM",
+      "method": "GET",
+      "sortNum": 30000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "forms",
+          "value": "SIM",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.formsNao",
+          "action": "equal",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "_id": "603ca47a-dd45-493a-9cbd-8bbd5e14d75d",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Sem Forms",
+      "url": "http://127.0.0.1:3334/api/dashboard/kpis?forms=N%C3%83O",
+      "method": "GET",
+      "sortNum": 40000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "forms",
+          "value": "NÃO",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.formsSim",
+          "action": "equal",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "_id": "566bd9ba-606b-4d87-aff9-2eb40ab14ce0",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Risco alto",
+      "url": "http://127.0.0.1:3334/api/dashboard/kpis?risco=Alto%20Risco",
+      "method": "GET",
+      "sortNum": 50000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "risco",
+          "value": "Alto Risco",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.baixoRisco",
+          "action": "equal",
+          "value": "0"
+        }
+      ]
+    },
+    {
+      "_id": "106f025c-86c7-4795-a6cf-dce2757e98cc",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Listagem",
+      "url": "http://127.0.0.1:3334/api/estudantes",
+      "method": "GET",
+      "sortNum": 60000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.pagination.limit",
+          "action": "equal",
+          "value": "30"
+        }
+      ]
+    },
+    {
+      "_id": "fa188cd8-53ef-4089-b3de-d7fa8261c9c8",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Segunda pagina",
+      "url": "http://127.0.0.1:3334/api/estudantes?page=2&limit=1",
+      "method": "GET",
+      "sortNum": 70000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "page",
+          "value": "2",
+          "isPath": false
+        },
+        {
+          "name": "limit",
+          "value": "1",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.pagination.page",
+          "action": "equal",
+          "value": "2"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.pagination.limit",
+          "action": "equal",
+          "value": "1"
+        }
+      ]
+    },
+    {
+      "_id": "16ee162a-2fd0-487d-bf22-47ba6e944c5c",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Sem risco registrado",
+      "url": "http://127.0.0.1:3334/api/estudantes?risco=SEM_REGISTRO",
+      "method": "GET",
+      "sortNum": 80000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "risco",
+          "value": "SEM_REGISTRO",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    },
+    {
+      "_id": "b7360412-833f-4154-ace5-23a305df866e",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Busca pela turma",
+      "url": "http://127.0.0.1:3334/api/estudantes?search=demo-01",
+      "method": "GET",
+      "sortNum": 90000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "search",
+          "value": "demo-01",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    },
+    {
+      "_id": "7f658b14-c132-424a-b3d0-e2b7c0c849df",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Unidade e periodo",
+      "url": "http://127.0.0.1:3334/api/estudantes?local=Unidade%20Demo&periodo=Manha",
+      "method": "GET",
+      "sortNum": 100000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "local",
+          "value": "Unidade Demo",
+          "isPath": false
+        },
+        {
+          "name": "periodo",
+          "value": "Manha",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    },
+    {
+      "_id": "89a70ac4-f5b5-4d91-949f-11840163abea",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "Limite maximo",
+      "url": "http://127.0.0.1:3334/api/estudantes?limit=201",
+      "method": "GET",
+      "sortNum": 110000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [
+        {
+          "name": "limit",
+          "value": "201",
+          "isPath": false
+        }
+      ],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.pagination.limit",
+          "action": "equal",
+          "value": "200"
+        }
+      ]
+    },
+    {
+      "_id": "c8164da9-7ab7-43f9-87df-ecd2f82a6dce",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "ID invalido",
+      "url": "http://127.0.0.1:3334/api/estudantes/abc",
+      "method": "GET",
+      "sortNum": 120000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "400"
+        }
+      ]
+    },
+    {
+      "_id": "954cb949-1049-48cb-9abb-281f68c2b858",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "74464464-2a65-4823-a182-d510a2971938",
+      "name": "ID ausente",
+      "url": "http://127.0.0.1:3334/api/estudantes/2147483647",
+      "method": "GET",
+      "sortNum": 130000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "404"
+        }
+      ]
+    },
+    {
+      "_id": "aea0d4b1-f2c4-405c-b1e7-c417ea289f83",
+      "colId": "88e936d2-8cb2-44c0-8d6c-6dad11bafd54",
+      "containerId": "1cb003ae-8903-4b9a-8482-5caeb120a6f7",
+      "name": "Prontuario de demonstracao",
+      "url": "http://127.0.0.1:3334/api/estudantes/1",
+      "method": "GET",
+      "sortNum": 140000,
+      "created": "2026-12-27T16:35:56.296Z",
+      "modified": "2026-12-27T16:35:56.296Z",
+      "headers": [],
+      "params": [],
+      "tests": [
+        {
+          "type": "res-code",
+          "custom": "",
+          "action": "equal",
+          "value": "200"
+        },
+        {
+          "type": "json-query",
+          "custom": "json.id",
+          "action": "equal",
+          "value": "1"
+        }
+      ]
+    }
+  ]
+}

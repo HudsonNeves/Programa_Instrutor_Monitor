@@ -12,7 +12,7 @@ API REST para acompanhamento pedagógico de estudantes do Senac, desenvolvida co
 
 Quais estudantes do período da manhã estão em alto risco de faltas? De quais oficinas eles já participaram? A API permite consultar os indicadores por unidade e período, localizar os estudantes desse grupo e abrir cada prontuário para conhecer as competências, as barreiras e as avaliações registradas.
 
-O projeto está em desenvolvimento. A versão atual oferece quatro rotas de leitura e uma migração para criar o banco de dados. A classificação de risco vem do cadastro do estudante.
+O projeto oferece consultas locais e cadastros em desenvolvimento. A classificação de risco vem do cadastro do estudante. Para a carga de dezembro de 2026, use o [modo de consulta restrita](PIM.md).
 
 ## Tecnologias e ferramentas
 
@@ -23,11 +23,11 @@ O projeto está em desenvolvimento. A versão atual oferece quatro rotas de leit
 | Banco de dados | PostgreSQL | Armazenamento de turmas, estudantes, vínculos pedagógicos e avaliações |
 | Modelagem e acesso a dados | Prisma ORM 7, Prisma Client e Prisma Migrate | Definição das relações, consultas tipadas e versionamento do esquema do banco |
 | Conexão com PostgreSQL | `@prisma/adapter-pg` e `pg` | Integração do Prisma Client com o PostgreSQL local ou hospedado no Neon |
-| Configuração | `dotenv` e `cors` | Leitura das variáveis de ambiente e configuração de requisições entre origens |
+| Configuração e validação | `dotenv` e `zod` | Leitura de configuração e validação das requisições |
 | Desenvolvimento | npm, `tsx`, `tsc` e pacotes `@types` | Instalação das dependências, reinício automático da API durante o desenvolvimento e verificação de tipos |
 | Versionamento | Git e GitHub | Histórico do código, das migrações e da documentação |
 
-O [package.json](package.json) também inclui `bcrypt`, `jsonwebtoken` e `zod`. A versão atual ainda não usa essas bibliotecas nas rotas. O [package-lock.json](package-lock.json) registra as versões exatas das dependências.
+Todos os modos exigem [login individual](ACESSO.md). As senhas usam bcrypt e as sessões são revogáveis. A API mantém contas e auditoria em SQLite local, separado do PostgreSQL pedagógico.
 
 ## Exemplo de acompanhamento
 
@@ -44,28 +44,31 @@ Com os [dados de demonstração](#dados-de-demonstracao), a API retorna o result
   "total": 3,
   "formsSim": 2,
   "formsNao": 1,
-  "comOficina": 0,
+  "formsSemRegistro": 0,
+  "comOficina": 1,
   "mediaFalta": 20,
   "altoRisco": 1,
   "medioRisco": 0,
   "baixoRisco": 1,
-  "comDiagnostica": 0
+  "comDiagnostica": 2
 }
 ```
 
-Para identificar quem precisa de acompanhamento, consulte [os estudantes em alto risco](http://localhost:3333/api/estudantes?periodo=Manha&risco=Alto%20Risco). Use o `id` retornado em `GET /api/estudantes/:id` para consultar o prontuário individual.
+Para identificar quem precisa de acompanhamento, consulte [os estudantes em alto risco](http://127.0.0.1:3334/api/estudantes?periodo=Manha&risco=Alto%20Risco). Use o `id` retornado em `GET /api/estudantes/:id` para consultar o prontuário individual.
 
 ## Decisões técnicas
+
+- **O painel calcula os dez indicadores em uma consulta SQL.** A [consulta parametrizada](indicadores.ts) aplica os filtros e a turma autorizada antes de agregar. Várias avaliações diagnósticas ou oficinas do mesmo estudante contam uma vez em cada indicador.
 
 - **Lista e prontuário têm níveis de detalhe diferentes.** A listagem traz os dados da turma e a quantidade de vínculos por estudante. A consulta individual carrega os registros relacionados e ordena as avaliações da mais recente para a mais antiga.
 - **O banco evita vínculos duplicados.** Chaves primárias compostas impedem que uma mesma oficina, competência ou barreira seja associada duas vezes ao mesmo estudante.
 - **A paginação segue uma ordem estável.** A consulta ordena os estudantes por ID e retorna 30 registros por padrão, com limite de 200 por página.
 
-O [modelo de dados](prisma/schema.prisma) define as relações e os índices por turma, risco e estudante avaliado. As [rotas e regras de cálculo](server.ts) estão concentradas em um único arquivo nesta versão.
+O [modelo de dados](prisma/schema.prisma) define as relações e os índices por turma, risco e estudante avaliado. O [servidor](server.ts) registra as [consultas](consultas.ts) e os [cadastros](cadastros.ts) de acordo com o modo selecionado.
 
 ## Execução local
 
-Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. A API ainda não exige autenticação. Mantenha o ambiente isolado e use apenas dados de demonstração.
+Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. Os modos padrão e de cadastros são locais e devem conter apenas dados fictícios. A API escuta em 127.0.0.1 e não libera CORS.
 
 ```sh
 git clone https://github.com/HudsonNeves/Programa_Instrutor_Monitor.git
@@ -85,39 +88,53 @@ Gere o cliente Prisma, aplique a migração ao banco de desenvolvimento e inicie
 ```sh
 npm run db:generate
 npx prisma migrate deploy
+npm run acesso:admin -- --email=admin@example.org
 npm run dev
 ```
 
-Abra [GET /api/health](http://localhost:3333/api/health). O campo `status` deve retornar `ok` após a execução de `SELECT 1`. A migração cria as tabelas vazias.
+Substitua o e-mail pelo seu e execute a criação somente uma vez. [Faça login](ACESSO.md) e envie o token em `GET /api/health`. O campo `status` deve retornar `ok` após a execução de `SELECT 1`. A migração cria as tabelas vazias.
 
 <a id="dados-de-demonstracao"></a>
-<details>
-<summary><strong>Dados de demonstração</strong> · SQL para reproduzir o exemplo</summary>
 
-Execute o bloco uma vez no banco vazio após a migração. O exemplo inclui diferentes classificações de risco para testar os filtros.
+### Dados de demonstração
 
-```sql
-WITH unidade AS (
-  INSERT INTO "Unidade" (nome) VALUES ('Unidade Demo') RETURNING id
-), curso AS (
-  INSERT INTO "Curso" (nome) VALUES ('Informática') RETURNING id
-), turma AS (
-  INSERT INTO "Turma" (codigo, periodo, "unidadeId", "cursoId")
-  SELECT 'DEMO-01', 'Manha', unidade.id, curso.id FROM unidade CROSS JOIN curso
-  RETURNING id
-)
-INSERT INTO "Estudante" (nome, "veioPeloForms", "riscoFalta", "percentualFalta", "turmaId")
-SELECT e.nome, e.forms, e.risco, e.faltas, turma.id
-FROM turma CROSS JOIN (VALUES
-  ('Estudante A', true,  'Baixo Risco', 10),
-  ('Estudante B', true,  'Alto Risco',  30),
-  ('Estudante C', false, NULL,          NULL)
-) AS e(nome, forms, risco, faltas);
+O [seed](prisma/seed.ts) preenche as 11 tabelas em uma transação. Ele usa um banco vazio com a migração aplicada. Se já houver cadastros, a execução termina sem modificar os dados.
+
+Crie `.env.development` na raiz. Use a conexão da branch de desenvolvimento e o ID dessa mesma branch. Para PostgreSQL local, basta a primeira variável.
+
+```dotenv
+DATABASE_URL="postgresql://usuario:senha@localhost:5432/instrutor_monitor"
+NEON_DEV_BRANCH_ID="br-id-da-branch-de-desenvolvimento"
+PORT=3334
 ```
 
-Confira o [painel da turma](http://localhost:3333/api/dashboard/kpis?periodo=Manha) e a [lista de estudantes sem classificação de risco](http://localhost:3333/api/estudantes?risco=SEM_REGISTRO). Apenas o Estudante C deve aparecer nessa lista.
+Execute os comandos abaixo em um terminal sem `DATABASE_URL` previamente exportada e com a porta 3334 livre. O seed e o servidor de desenvolvimento conferem o ID da branch e bloqueiam a produção deste projeto.
 
-</details>
+```sh
+npm run db:seed
+npm run acesso:admin -- --development --email=admin@example.org
+npm run dev:cadastros
+```
+
+A turma DEMO-01 tem três estudantes. O Estudante A possui uma competência. O Estudante B participa de uma oficina e tem uma barreira registrada. Ambos têm avaliação diagnóstica. O Estudante C ainda não tem classificação de risco. Confira o [painel](http://127.0.0.1:3334/api/dashboard/kpis) e a [lista sem classificação](http://127.0.0.1:3334/api/estudantes?risco=SEM_REGISTRO).
+
+## Cadastros em desenvolvimento
+
+Use o Thunder Client em `http://127.0.0.1:3334` com corpo JSON e [token individual de cadastros](ACESSO.md). Os links de exemplo deste documento precisam do cabeçalho de autorização. O comando `npm start` mantém apenas as consultas pedagógicas na porta configurada pelo `.env`.
+
+| Rota | Exemplo de corpo JSON |
+| --- | --- |
+| `POST /api/unidades` | `{"nome":"Unidade Teste API"}` |
+| `POST /api/cursos` | `{"nome":"Curso Teste API"}` |
+| `POST /api/turmas` | `{"codigo":"API-01","unidadeId":2,"cursoId":2,"periodo":"Tarde","sala":"Sala 02"}` |
+| `POST /api/estudantes` | `{"nome":"Estudante Teste","turmaId":1,"percentualFalta":10,"oficinas":[1]}` |
+| `POST /api/avaliacoes` | `{"estudanteId":1,"tipo":"Diagnóstica","observacao":"Exemplo fictício"}` |
+
+Unidades, cursos, turmas, competências (`competencias`), barreiras e oficinas aceitam GET e POST na coleção e PATCH por ID. Os três últimos catálogos recebem o campo `nome`. DELETE por ID existe apenas para unidades, cursos e turmas sem dependências. A API retorna 409 quando há vínculos.
+
+No POST de estudante, as listas opcionais `competencias`, `barreiras` e `oficinas` recebem IDs sem repetições. O PATCH de estudante altera só campos simples. O percentual vai de 0 a 100. Os valores de risco aceitos são Alto Risco, Médio Risco, Baixo Risco e null.
+
+Use na turma os IDs devolvidos pelos dois primeiros cadastros. Cada criação retorna 201. Um nome ou código repetido retorna 409. Campos inválidos retornam 400 e referências inexistentes retornam 422. Confira os vínculos no SQL Editor da mesma branch com [esta consulta](tests/cadastros.sql).
 
 ## Referência da API
 
@@ -128,10 +145,12 @@ Confira o [painel da turma](http://localhost:3333/api/dashboard/kpis?periodo=Man
 | `GET /api/estudantes` | Buscar por nome, código da turma ou sala | `search`, `local`, `periodo`, `risco`, `page`, `limit` |
 | `GET /api/estudantes/:id` | Consultar um prontuário | ID do estudante no caminho |
 
-O filtro `local` corresponde ao nome da unidade. Use `risco=SEM_REGISTRO` para encontrar estudantes sem classificação. O painel aceita `forms=SIM` ou `forms=NÃO`.
+O filtro `local` corresponde ao nome da unidade. Use `risco=SEM_REGISTRO` para encontrar estudantes sem classificação. Lista e painel aceitam `forms=SIM`, `forms=NÃO` ou `forms=SEM_REGISTRO`. Apenas avaliações do tipo `Diagnóstica` contam no indicador. IDs, páginas e limites precisam ser inteiros positivos.
 
 ## Verificação e próximos passos
 
-`npm test` verifica os tipos com o TypeScript e `npm run db:validate` valida o esquema Prisma. Ainda não há testes automatizados das rotas.
+Execute `npm run bench:painel` com a porta local 55439 livre para comparar o cálculo anterior e o atual em PGlite. O teste confere os resultados e o número de consultas SELECT. A medição usa 5.000 estudantes fictícios e mostra a mediana de 20 execuções por versão, sem HTTP ou conexão ao Neon.
 
-As prioridades são restringir o acesso aos prontuários, cobrir os filtros e indicadores com testes de integração e revisar o cálculo de `comDiagnostica`. Hoje esse campo conta estudantes com pelo menos uma avaliação de qualquer tipo.
+`npm test` verifica os tipos e executa os testes de integração em PGlite com dados fictícios. `npm run db:validate` valida o esquema Prisma. A [pipeline](.github/workflows/backend.yml) usa apenas a base temporária.
+
+Antes do uso em rede, definir identidade de matrícula, centralização das contas, proteção do transporte e regras de retenção de histórico.
