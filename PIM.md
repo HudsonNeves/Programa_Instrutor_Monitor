@@ -8,10 +8,18 @@ Para executar a versão compilada, rode `npm run build` e depois `npm run start:
 
 1. Mantenha `.env.development` e `.env.pim` privados. Guarde uma cópia segura da chave em cofre autorizado. A perda de `PIM_KEY` impede recuperar os campos cifrados do banco. Não envie arquivos de ambiente, relatórios individuais ou a planilha ao Git.
 2. Execute `npm run pim:conferir` para verificar os totais e a leitura dos campos cifrados, sem mostrar o conteúdo.
-3. Execute `npm run pim:consultas`. Em um cliente HTTP local, use a base `http://127.0.0.1:3335/api` e o cabeçalho `Authorization: Bearer <PIM_TOKEN>`. Use somente o token de `.env.pim` no cliente. A chave nunca faz parte da requisição. Evite salvar o token em coleções.
-4. Consulte `/dashboard/kpis`, `/estudantes` e `/estudantes/:id`. O filtro por nome é aplicado em memória local. A API não oferece escrita neste modo. Encerre com Ctrl+C.
+3. Crie o primeiro administrador uma vez com `npm run acesso:admin -- --pim --email=admin@example.org`, substituindo o e-mail. Execute `npm run pim:consultas` e [faça login](ACESSO.md) em `http://127.0.0.1:3335/api`. O antigo `PIM_TOKEN` é ignorado. Preserve `PIM_KEY` no arquivo privado e nunca a envie ao cliente.
+4. Consulte as rotas autorizadas para o perfil. O filtro por nome é aplicado em memória local. A API não oferece escrita pedagógica neste modo. Encerre com Ctrl+C.
 
-O teste opcional `node tests/pim.cjs` inicia e encerra a API na porta 3335 e exige essa porta livre. O token local dá acesso a todos os prontuários desta carga. Não exponha o serviço em rede. A restrição de escrita é da API. O proprietário do banco e os perfis administrativos do Neon têm privilégios elevados. Nomes, instrutores e relatos são cifrados na aplicação com AES-256-GCM. Os demais campos pedagógicos são consultáveis no banco por perfis privilegiados.
+O teste opcional `node tests/pim.cjs` inicia e encerra a API na porta 3335 e exige essa porta livre. Após login de administrador ou coordenador, pare a API sem encerrar a sessão e forneça o token temporário pela variável de processo `PIM_SESSAO`. Remova a variável após o teste e faça logout ao reiniciar. Não exponha o serviço em rede. A restrição de escrita é da API. O proprietário do banco e os perfis administrativos do Neon têm privilégios elevados. Nomes, instrutores e relatos são cifrados na aplicação com AES-256-GCM. Os demais campos pedagógicos são consultáveis no banco por perfis privilegiados.
+
+## Desempenho da busca por nome
+
+A primeira busca percorre os nomes cifrados do grupo autorizado em lotes de até 500, ordenados por ID. Consultas simultâneas iguais compartilham essa leitura. Por 60 segundos, as próximas páginas e repetições podem reutilizar os IDs correspondentes ao termo, filtros e escopo de turma. A API continua consultando o banco para contagem, código da turma, sala e dados da página, aplicando as permissões a cada requisição.
+
+O cache local de cada processo usa chaves derivadas do termo e dos filtros, sem guardar nomes em claro. Há no máximo 64 entradas e resultados com mais de 5.000 IDs são descartados após a leitura. Entradas vencidas são removidas na próxima busca. Se houver correção externa na fotografia, reinicie a API para invalidar os resultados imediatamente. Os modos com dados editáveis não usam esse cache.
+
+Execute `npm run bench:busca` para comparar dez buscas iguais sobre 375 e 5.000 registros fictícios. A medição cobre a filtragem em memória, sem rede, SQL ou montagem da resposta HTTP.
 
 ## Origem e reconciliação
 

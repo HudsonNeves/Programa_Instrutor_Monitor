@@ -27,7 +27,7 @@ O projeto oferece consultas locais e cadastros em desenvolvimento. A classifica�
 | Desenvolvimento | npm, `tsx`, `tsc` e pacotes `@types` | Instalação das dependências, reinício automático da API durante o desenvolvimento e verificação de tipos |
 | Versionamento | Git e GitHub | Histórico do código, das migrações e da documentação |
 
-O [package.json](package.json) também inclui `bcrypt` e `jsonwebtoken`. Ainda não há contas individuais. O [package-lock.json](package-lock.json) registra as versões exatas das dependências.
+Todos os modos exigem [login individual](ACESSO.md). As senhas usam bcrypt e as sessões são revogáveis. A API mantém contas e auditoria em SQLite local, separado do PostgreSQL pedagógico.
 
 ## Exemplo de acompanhamento
 
@@ -58,6 +58,8 @@ Para identificar quem precisa de acompanhamento, consulte [os estudantes em alto
 
 ## Decisões técnicas
 
+- **O painel calcula os dez indicadores em uma consulta SQL.** A [consulta parametrizada](indicadores.ts) aplica os filtros e a turma autorizada antes de agregar. Várias avaliações diagnósticas ou oficinas do mesmo estudante contam uma vez em cada indicador.
+
 - **Lista e prontuário têm níveis de detalhe diferentes.** A listagem traz os dados da turma e a quantidade de vínculos por estudante. A consulta individual carrega os registros relacionados e ordena as avaliações da mais recente para a mais antiga.
 - **O banco evita vínculos duplicados.** Chaves primárias compostas impedem que uma mesma oficina, competência ou barreira seja associada duas vezes ao mesmo estudante.
 - **A paginação segue uma ordem estável.** A consulta ordena os estudantes por ID e retorna 30 registros por padrão, com limite de 200 por página.
@@ -66,7 +68,7 @@ O [modelo de dados](prisma/schema.prisma) define as relações e os índices por
 
 ## Execução local
 
-Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. Os modos padrão e de cadastros são locais, sem autenticação, e devem conter apenas dados fictícios. A API escuta em 127.0.0.1 e não libera CORS.
+Use Node.js 24, npm e um banco PostgreSQL vazio dedicado ao desenvolvimento. Os modos padrão e de cadastros são locais e devem conter apenas dados fictícios. A API escuta em 127.0.0.1 e não libera CORS.
 
 ```sh
 git clone https://github.com/HudsonNeves/Programa_Instrutor_Monitor.git
@@ -86,10 +88,11 @@ Gere o cliente Prisma, aplique a migração ao banco de desenvolvimento e inicie
 ```sh
 npm run db:generate
 npx prisma migrate deploy
+npm run acesso:admin -- --email=admin@example.org
 npm run dev
 ```
 
-Abra [GET /api/health](http://localhost:3333/api/health). O campo `status` deve retornar `ok` após a execução de `SELECT 1`. A migração cria as tabelas vazias.
+Substitua o e-mail pelo seu e execute a criação somente uma vez. [Faça login](ACESSO.md) e envie o token em `GET /api/health`. O campo `status` deve retornar `ok` após a execução de `SELECT 1`. A migração cria as tabelas vazias.
 
 <a id="dados-de-demonstracao"></a>
 
@@ -109,6 +112,7 @@ Execute os comandos abaixo em um terminal sem `DATABASE_URL` previamente exporta
 
 ```sh
 npm run db:seed
+npm run acesso:admin -- --development --email=admin@example.org
 npm run dev:cadastros
 ```
 
@@ -116,7 +120,7 @@ A turma DEMO-01 tem três estudantes. O Estudante A possui uma competência. O E
 
 ## Cadastros em desenvolvimento
 
-Use o Thunder Client em `http://127.0.0.1:3334` com corpo JSON. O comando `npm start` mantém apenas as consultas na porta configurada pelo `.env`.
+Use o Thunder Client em `http://127.0.0.1:3334` com corpo JSON e [token individual de cadastros](ACESSO.md). Os links de exemplo deste documento precisam do cabeçalho de autorização. O comando `npm start` mantém apenas as consultas pedagógicas na porta configurada pelo `.env`.
 
 | Rota | Exemplo de corpo JSON |
 | --- | --- |
@@ -145,6 +149,8 @@ O filtro `local` corresponde ao nome da unidade. Use `risco=SEM_REGISTRO` para e
 
 ## Verificação e próximos passos
 
+Execute `npm run bench:painel` com a porta local 55439 livre para comparar o cálculo anterior e o atual em PGlite. O teste confere os resultados e o número de consultas SELECT. A medição usa 5.000 estudantes fictícios e mostra a mediana de 20 execuções por versão, sem HTTP ou conexão ao Neon.
+
 `npm test` verifica os tipos e executa os testes de integração em PGlite com dados fictícios. `npm run db:validate` valida o esquema Prisma. A [pipeline](.github/workflows/backend.yml) usa apenas a base temporária.
 
-Antes do uso multiusuário, definir identidade de matrícula, permissões por profissional e turma, auditoria de acessos e regras de retenção de histórico.
+Antes do uso em rede, definir identidade de matrícula, centralização das contas, proteção do transporte e regras de retenção de histórico.
